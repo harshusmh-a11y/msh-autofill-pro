@@ -1,534 +1,166 @@
-<!DOCTYPE html>
-<html lang="en">
+import os, json, zipfile
+
+ext_dir = "/tmp/MSH_AutoFill_Extension"
+os.makedirs(ext_dir, exist_ok=True)
+
+manifest_data = {
+    "manifest_version": 3,
+    "name": "M.S.H AutoFill Pro",
+    "version": "1.0",
+    "description": "1-Click Smart Form Auto-Fill from M.S.H AutoFill Pro Portal",
+    "permissions": ["activeTab", "scripting", "storage"],
+    "host_permissions": [
+        "https://msh-autofill-pro.onrender.com/*"
+    ],
+    "action": {
+        "default_popup": "popup.html",
+        "default_title": "M.S.H AutoFill Pro"
+    },
+    "content_scripts": [
+        {
+            "matches": ["https://msh-autofill-pro.onrender.com/*"],
+            "js": ["bridge.js"],
+            "run_at": "document_idle"
+        }
+    ]
+}
+
+bridge_js = """window.addEventListener("message", (event) => {
+  if (event.source !== window || !event.data) return;
+  if (event.data.type === "MSH_SYNC_AUTOFILL_DATA") {
+    chrome.storage.local.set({
+      msh_parsed_items: event.data.items || [],
+      msh_updated_at: new Date().toLocaleTimeString()
+    });
+  }
+});
+"""
+
+popup_html = """<!DOCTYPE html>
+<html>
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>M.S.H AutoFill Pro — Smart Document-to-Form Automation</title>
-  <meta name="description" content="M.S.H AutoFill Pro extracts details from PDF, PNG, and JPG documents and auto-fills online forms safely across mobile, iPhone, Windows PC, and Mac." />
-  <meta name="keywords" content="M.S.H AutoFill Pro, MSH AutoFill Pro, Document to Form Automation, Online Form AutoFill, OCR Form Filler" />
-  <meta name="robots" content="index, follow" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
-    * { box-sizing: border-box; font-family: 'Inter', sans-serif; }
     body {
-      margin: 0; min-height: 100vh;
-      background:
-        radial-gradient(circle at 82% 8%, rgba(37, 99, 235, 0.26) 0%, transparent 38%),
-        radial-gradient(circle at 15% 88%, rgba(14, 165, 233, 0.14) 0%, transparent 42%),
-        linear-gradient(180deg, #0a1222 0%, #060b16 65%, #040811 100%);
-      color: #f8fafc; padding: 16px 24px 28px 24px;
+      width: 280px; margin: 0; padding: 16px;
+      font-family: 'Segoe UI', sans-serif;
+      background: #0a1222; color: #f8fafc;
     }
-    .container { max-width: 1380px; margin: 0 auto; }
-    .top-bar {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
-      background: linear-gradient(135deg, rgba(16, 29, 56, 0.98) 0%, rgba(22, 42, 78, 0.95) 65%, rgba(12, 21, 39, 0.98) 100%);
-      border: 1px solid rgba(125, 211, 252, 0.26); border-radius: 16px; padding: 16px 26px; margin-bottom: 18px;
-      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.52), 0 4px 12px rgba(37, 99, 235, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    .title { font-size: 15px; font-weight: 800; color: #60a5fa; margin: 0 0 4px 0; }
+    .sub { font-size: 12px; color: #94a3b8; margin: 0 0 12px 0; }
+    .status {
+      background: #132342; border: 1px solid rgba(125,211,252,0.3);
+      padding: 8px 10px; border-radius: 8px; font-size: 12px; margin-bottom: 12px;
     }
-    .brand-group { display: flex; align-items: center; gap: 16px; }
-    .msh-emblem {
-      width: 54px; height: 54px; border-radius: 14px;
-      background: linear-gradient(145deg, #3b82f6 0%, #1d4ed8 48%, #0f172a 100%);
-      border: 1px solid rgba(191, 219, 254, 0.65);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 1rem; font-weight: 900; letter-spacing: 0.7px; color: #ffffff; flex-shrink: 0;
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.5), 0 2px 0 #091122, inset 0 1px 1px rgba(255, 255, 255, 0.45);
+    button {
+      width: 100%; padding: 10px; border: none; border-radius: 10px;
+      background: linear-gradient(180deg, #60a5fa, #2563eb);
+      color: #fff; font-weight: 700; font-size: 13px; cursor: pointer;
     }
-    .brand-divider { width: 1px; height: 40px; background: linear-gradient(180deg, transparent, rgba(148, 163, 184, 0.35), transparent); }
-    .brand-title { font-size: clamp(1.5rem, 3vw, 2.35rem); font-weight: 900; color: #ffffff; margin: 0; line-height: 1.1; letter-spacing: -0.03em; }
-    .brand-sub { font-size: 0.9rem; color: #94a3b8; margin: 4px 0 0 0; }
-    .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .status-pill {
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.22) 0%, rgba(5, 150, 105, 0.14) 100%);
-      border: 1px solid rgba(52, 211, 153, 0.52); color: #34d399; padding: 8px 18px; border-radius: 999px;
-      font-size: 0.85rem; font-weight: 600; white-space: nowrap;
-    }
-    .nav-strip {
-      display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 22px;
-      padding: 6px 0 18px 0; margin-bottom: 14px; border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-    }
-    .nav-btn {
-      height: 48px; min-width: 156px; padding: 0 28px; border-radius: 14px; font-size: 0.98rem; font-weight: 700; cursor: pointer;
-      background: linear-gradient(180deg, #1d3563 0%, #112242 58%, #0b162c 100%); color: #cbd5e1;
-      border: 1px solid rgba(125, 211, 252, 0.28);
-      box-shadow: 0 6px 0 #060d1c, 0 12px 20px rgba(0, 0, 0, 0.45), inset 0 1.5px 0 rgba(255, 255, 255, 0.16);
-      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .nav-btn:hover { transform: translateY(-3px); color: #ffffff; }
-    .nav-btn.active {
-      background: linear-gradient(180deg, #60a5fa 0%, #2563eb 54%, #1d4ed8 100%);
-      color: #ffffff; font-weight: 800; border: 1.5px solid rgba(219, 234, 254, 0.88);
-      box-shadow: 0 7px 0 #172554, 0 15px 28px rgba(59, 130, 246, 0.58), inset 0 2px 0 rgba(255, 255, 255, 0.45);
-    }
-    .main-card {
-      background: linear-gradient(145deg, rgba(19, 35, 66, 0.97) 0%, rgba(11, 20, 39, 0.98) 55%, rgba(16, 31, 60, 0.96) 100%);
-      border: 1px solid rgba(125, 211, 252, 0.26); border-radius: 18px; padding: 24px 26px; margin-bottom: 18px;
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    }
-    .grid-upload { display: grid; grid-template-columns: 1.85fr 1fr; gap: 24px; align-items: stretch; }
-    .grid-two { display: grid; grid-template-columns: 1fr 1.15fr; gap: 24px; }
-    .panel-heading { font-size: 1.24rem; font-weight: 700; color: #f8fafc; margin: 0 0 5px 0; display: flex; align-items: center; gap: 10px; }
-    .accent-bar { display: inline-block; width: 5px; height: 22px; border-radius: 5px; background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%); }
-    .panel-sub { font-size: 0.89rem; color: #94a3b8; margin: 0 0 14px 0; }
-    .badge-row { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 14px; }
-    .badge-pdf { background: rgba(239, 68, 68, 0.25); border: 1px solid rgba(248, 113, 113, 0.5); color: #fca5a5; padding: 5px 13px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; }
-    .badge-png { background: rgba(59, 130, 246, 0.25); border: 1px solid rgba(96, 165, 250, 0.5); color: #93c5fd; padding: 5px 13px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; }
-    .badge-jpg { background: rgba(168, 85, 247, 0.25); border: 1px solid rgba(192, 132, 252, 0.5); color: #d8b4fe; padding: 5px 13px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; }
-    .badge-limit { background: rgba(245, 158, 11, 0.25); border: 1px solid rgba(251, 191, 36, 0.48); color: #fcd34d; padding: 5px 13px; border-radius: 8px; font-size: 0.78rem; font-weight: 600; }
-    .dropzone {
-      min-height: 158px; padding: 18px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-      text-align: center; cursor: pointer;
-      background: radial-gradient(ellipse at 50% 45%, rgba(59, 130, 246, 0.22) 0%, transparent 62%), linear-gradient(145deg, #14294d 0%, #0b1730 48%, #071124 100%);
-      border: 1.5px dashed rgba(125, 211, 252, 0.52); border-radius: 18px;
-      box-shadow: 0 10px 0 #050c1b, 0 16px 26px rgba(0, 0, 0, 0.48), inset 0 2px 0 rgba(255, 255, 255, 0.14);
-    }
-    .dropzone:hover, .dropzone.dragover { border-color: rgba(147, 197, 253, 0.9); }
-    .drop-hint { color: #cbd5e1; font-size: 0.92rem; font-weight: 500; }
-    .btn-3d {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.94rem;
-      background: linear-gradient(180deg, #68b0ff 0%, #347cf2 52%, #1854cb 100%); color: #ffffff;
-      border: 1px solid rgba(219, 234, 254, 0.72); border-radius: 12px; font-weight: 700; padding: 10px 24px; cursor: pointer; text-decoration: none;
-      box-shadow: 0 6px 0 #123b91, 0 12px 20px rgba(37, 99, 235, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.42);
-    }
-    .btn-3d-sm { padding: 8px 16px; font-size: 0.86rem; border-radius: 10px; box-shadow: 0 4px 0 #123b91, 0 8px 14px rgba(37, 99, 235, 0.35); }
-    .active-file-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-    .active-file-bar {
-      flex: 1; min-width: 220px; display: flex; align-items: center; justify-content: space-between;
-      background: rgba(15, 29, 58, 0.92); border: 1px solid rgba(125, 211, 252, 0.35); border-radius: 11px; padding: 10px 14px; font-size: 0.9rem; font-weight: 600;
-    }
-    .alert-success { margin-top: 12px; padding: 11px 14px; border-radius: 10px; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.42); color: #6ee7b7; font-size: 0.88rem; }
-    .alert-error { margin-top: 12px; padding: 11px 14px; border-radius: 10px; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(248, 113, 113, 0.42); color: #fca5a5; font-size: 0.88rem; }
-    .quick-tips-box { background: linear-gradient(165deg, rgba(12, 23, 45, 0.82) 0%, rgba(8, 15, 30, 0.92) 100%); border: 1px solid rgba(125, 211, 252, 0.18); border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; justify-content: center; }
-    .qt-title { font-size: 1.15rem; font-weight: 700; color: #f8fafc; margin: 0 0 14px 0; }
-    .qt-item { display: flex; align-items: center; gap: 12px; margin-bottom: 11px; padding: 11px 14px; border-radius: 11px; background: rgba(23, 41, 76, 0.78); border: 1px solid rgba(148, 163, 184, 0.18); font-size: 0.89rem; color: #e2e8f0; }
-    .qt-item:last-child { margin-bottom: 0; }
-    .qt-check { width: 22px; height: 22px; border-radius: 999px; background: rgba(16, 185, 129, 0.22); border: 1px solid rgba(52, 211, 153, 0.6); color: #34d399; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 800; flex-shrink: 0; }
-    .history-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
-    .table-wrap { overflow-x: auto; }
-    .history-table { width: 100%; border-collapse: separate; border-spacing: 0 8px; font-size: 0.88rem; }
-    .history-table th { text-align: left; color: #93c5fd; font-weight: 600; font-size: 0.79rem; text-transform: uppercase; padding: 8px 14px; white-space: nowrap; }
-    .history-table tbody tr { background: rgba(14, 26, 50, 0.92); }
-    .history-table td { padding: 12px 14px; color: #e2e8f0; white-space: nowrap; }
-    .type-pill { background: rgba(59, 130, 246, 0.2); border: 1px solid rgba(96, 165, 250, 0.42); color: #93c5fd; padding: 3px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; }
-    .status-processed { background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.48); color: #34d399; padding: 4px 12px; border-radius: 999px; font-size: 0.77rem; font-weight: 600; }
-    .field-group { margin-bottom: 13px; }
-    .field-label { display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; }
-    .input-box, .textarea-box { width: 100%; background-color: rgba(9, 16, 31, 0.88); color: #f8fafc; border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 10px; padding: 10px 13px; font-size: 0.92rem; }
-    .textarea-box { min-height: 310px; resize: vertical; line-height: 1.45; }
-    .bookmarklet-box { margin-top: 16px; padding: 16px; border-radius: 12px; background: rgba(9, 17, 34, 0.9); border: 1px solid rgba(96, 165, 250, 0.35); }
-    .pin-overlay {
-      position: fixed; inset: 0; z-index: 9999;
-      display: flex; align-items: center; justify-content: center; padding: 20px;
-      background: rgba(4, 8, 17, 0.92); backdrop-filter: blur(8px);
-    }
-    .pin-card {
-      width: 100%; max-width: 380px; padding: 26px; border-radius: 18px; text-align: center;
-      background: linear-gradient(145deg, rgba(19, 35, 66, 0.98) 0%, rgba(11, 20, 39, 0.99) 100%);
-      border: 1px solid rgba(125, 211, 252, 0.34);
-      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-    }
-    .hidden { display: none !important; }
-    .footer-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 0.8rem; color: #64748b; border-top: 1px solid rgba(148, 163, 184, 0.14); padding-top: 14px; margin-top: 24px; }
-    @media (max-width: 900px) {
-      body { padding: 12px 14px 22px 14px; }
-      .grid-upload, .grid-two { grid-template-columns: 1fr; }
-      .brand-divider { display: none; }
-      .nav-btn { min-width: 108px; padding: 0 16px; font-size: 0.9rem; height: 44px; }
-      .nav-strip { gap: 12px; }
-    }
+    button:hover { opacity: 0.95; }
+    #msg { margin-top: 10px; font-size: 12px; color: #34d399; }
   </style>
 </head>
 <body>
-  <div id="pinLockOverlay" class="pin-overlay">
-    <div class="pin-card">
-      <div class="msh-emblem" style="margin:0 auto 14px auto;">MSH</div>
-      <h2 style="margin:0 0 6px 0; font-size:1.35rem; font-weight:800;">Portal PIN Lock</h2>
-      <p class="panel-sub" style="margin-bottom:16px;">M.S.H AutoFill Pro kholne ke liye apna PIN daalein</p>
-      <input type="password" id="portalPinInput" class="input-box" placeholder="Enter PIN" autocomplete="off" style="text-align:center; font-size:1.05rem; letter-spacing:2px; margin-bottom:14px;" onkeydown="if(event.key==='Enter') unlockWithPin();" />
-      <button type="button" class="btn-3d" style="width:100%;" onclick="unlockWithPin()">🔓 Unlock Portal</button>
-      <p id="pinErrorBox" class="alert-error hidden" style="margin-top:12px;"></p>
-    </div>
-  </div>
-
-  <div class="container">
-    <div class="top-bar">
-      <div class="brand-group">
-        <div class="msh-emblem">MSH</div>
-        <div class="brand-divider"></div>
-        <div>
-          <h1 class="brand-title">M.S.H AutoFill Pro</h1>
-          <p class="brand-sub">Smart Document-to-Form Automation</p>
-        </div>
-      </div>
-      <div class="top-actions">
-        <div class="status-pill">● Ready to Use</div>
-        <button type="button" id="lockPortalBtn" class="btn-3d btn-3d-sm hidden" onclick="lockPortal()">🔒 Lock</button>
-      </div>
-    </div>
-
-    <div class="nav-strip">
-      <button class="nav-btn active" id="tabBtnUpload" onclick="switchTab('upload')">☁️ Upload</button>
-      <button class="nav-btn" id="tabBtnDetails" onclick="switchTab('details')">📄 Details</button>
-      <button class="nav-btn" id="tabBtnAutofill" onclick="switchTab('autofill')">⚡ Auto-Fill</button>
-    </div>
-
-    <div id="sectionUpload">
-      <div class="main-card">
-        <div class="grid-upload">
-          <div>
-            <p class="panel-heading"><span class="accent-bar"></span>Upload Your Document</p>
-            <p class="panel-sub">Select or drop your document into the 3D dock below</p>
-            <div class="badge-row">
-              <span class="badge-pdf">PDF</span>
-              <span class="badge-png">PNG</span>
-              <span class="badge-jpg">JPG</span>
-              <span class="badge-limit">Max: 200 MB</span>
-            </div>
-            <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg" class="hidden" />
-            <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
-              <div class="drop-hint">Drag &amp; drop your PDF, PNG, or JPG document here</div>
-              <button type="button" class="btn-3d">⬆️ Upload</button>
-            </div>
-            <div id="activeFileContainer" class="hidden">
-              <div class="active-file-row">
-                <div class="active-file-bar">
-                  <span>📄 Uploaded File:</span>
-                  <span id="activeFileName"></span>
-                </div>
-                <button type="button" class="btn-3d btn-3d-sm" onclick="removeUploadedFile()">🗑️ Remove File</button>
-              </div>
-              <div class="alert-success" id="statusMsg">Document processed. Review fields in Details.</div>
-            </div>
-            <div id="errorMsg" class="alert-error hidden"></div>
-          </div>
-
-          <div class="quick-tips-box">
-            <p class="qt-title">💡 Quick Tips</p>
-            <div class="qt-item"><span class="qt-check">✓</span><span>Supported formats: PDF, PNG, JPG</span></div>
-            <div class="qt-item"><span class="qt-check">✓</span><span>Maximum file size: 200 MB</span></div>
-            <div class="qt-item"><span class="qt-check">✓</span><span>Ensure the document is clear for better results.</span></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="main-card">
-        <div class="history-header">
-          <p class="panel-heading"><span class="accent-bar"></span>Upload History</p>
-          <button type="button" id="clearHistoryBtn" class="btn-3d btn-3d-sm hidden" onclick="clearHistory()">🗑️ Clear History</button>
-        </div>
-        <div id="historyContainer">
-          <p class="panel-sub" style="margin-bottom:0;">No uploaded documents yet.</p>
-        </div>
-      </div>
-    </div>
-
-    <div id="sectionDetails" class="hidden">
-      <div class="grid-two">
-        <div class="main-card">
-          <p class="panel-heading"><span class="accent-bar"></span>Extracted Text</p>
-          <p class="panel-sub">Raw content from document</p>
-          <textarea id="rawTextBox" class="textarea-box" placeholder="Extracted text will appear here after uploading a document..."></textarea>
-        </div>
-        <div class="main-card">
-          <p class="panel-heading"><code>:-</code> Mapped Fields</p>
-          <p class="panel-sub">Edit values before auto-fill</p>
-          <div id="mappedFieldsContainer">
-            <p class="panel-sub">No fields detected yet. Upload a file in Upload.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div id="sectionAutofill" class="hidden">
-      <div class="grid-upload">
-        <div class="main-card">
-          <p class="panel-heading">⚡ Form Auto-Fill (All Devices)</p>
-          <p class="panel-sub">Works on Mobile, iPhone, Windows PC, and Mac without auto-submitting</p>
-          <div class="field-group">
-            <label class="field-label" for="targetUrlInput">Target Form URL</label>
-            <input type="url" id="targetUrlInput" class="input-box" placeholder="https://example.com/form" />
-          </div>
-          <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:14px;">
-            <button type="button" class="btn-3d" onclick="prepareAutofillBridge()">🚀 Prepare Auto-Fill &amp; Open Form</button>
-            <button type="button" class="btn-3d" onclick="copyAutofillScript()">📋 Copy Auto-Fill Script</button>
-          </div>
-          <div id="autofillBridgeBox" class="bookmarklet-box hidden">
-            <p style="margin:0 0 8px 0; font-weight:700; color:#93c5fd;">1-Click Browser Auto-Fill Ready (<span id="fieldCountBadge">0</span> fields)</p>
-            <p class="panel-sub" style="margin-bottom:12px;">
-              <strong>Desktop (PC/Mac):</strong> Drag the button below to your Bookmarks Bar, open the form tab, and click it.<br/>
-              <strong>Mobile / iPhone:</strong> Tap <em>Copy Auto-Fill Script</em>, open the form page, and run or bookmark it.
-            </p>
-            <a id="bookmarkletLink" href="#" class="btn-3d btn-3d-sm">⚡ M.S.H AutoFill Now</a>
-            <p id="copyFeedback" class="alert-success hidden" style="margin-top:10px;">Auto-Fill script copied to clipboard!</p>
-          </div>
-        </div>
-        <div class="main-card">
-          <p class="panel-heading">ℹ️ Workflow</p>
-          <p class="panel-sub">Quick execution steps</p>
-          <div class="qt-item"><span class="qt-check">1</span><span>Upload PDF, PNG, or JPG in Upload.</span></div>
-          <div class="qt-item"><span class="qt-check">2</span><span>Verify or edit values in Details.</span></div>
-          <div class="qt-item"><span class="qt-check">3</span><span>Click Prepare Auto-Fill and fill your open form safely.</span></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="footer-bar">
-      <span>🛡️ Your Data is Safe &amp; Secure &nbsp;|&nbsp; © 2026 M.S.H AutoFill Pro. All rights reserved.</span>
-      <span>No Auto-Submit</span>
-    </div>
-  </div>
+  <p class="title">⚡ M.S.H AutoFill Pro</p>
+  <p class="sub">1-Click Safe Form Filler</p>
+  <div class="status" id="statusBox">Checking synced data...</div>
+  <button id="fillBtn">⚡ Fill This Form Now</button>
+  <div id="msg"></div>
 
   <script>
-    const PIN_STORAGE_KEY = 'msh_autofill_portal_pin';
-    let parsedItems = [];
-    let uploadHistory = [];
-    let pinRequired = true;
-
-    function getSavedPin() {
-      return (sessionStorage.getItem(PIN_STORAGE_KEY) || '').trim();
-    }
-
-    function showPinOverlay(message = '') {
-      const overlay = document.getElementById('pinLockOverlay');
-      const errBox = document.getElementById('pinErrorBox');
-      overlay.classList.remove('hidden');
-      if (message) {
-        errBox.textContent = message;
-        errBox.classList.remove('hidden');
+    let savedItems = [];
+    chrome.storage.local.get(["msh_parsed_items", "msh_updated_at"], (res) => {
+      savedItems = res.msh_parsed_items || [];
+      const box = document.getElementById("statusBox");
+      if (savedItems.length > 0) {
+        box.textContent = `Ready: ${savedItems.length} fields synced (${res.msh_updated_at || "just now"})`;
       } else {
-        errBox.classList.add('hidden');
+        box.textContent = "No data yet. Pehle portal par document upload karein.";
       }
-      setTimeout(() => document.getElementById('portalPinInput').focus(), 50);
-    }
+    });
 
-    function hidePinOverlay() {
-      document.getElementById('pinLockOverlay').classList.add('hidden');
-      document.getElementById('pinErrorBox').classList.add('hidden');
-      document.getElementById('portalPinInput').value = '';
-      if (pinRequired) {
-        document.getElementById('lockPortalBtn').classList.remove('hidden');
+    document.getElementById("fillBtn").addEventListener("click", async () => {
+      const msg = document.getElementById("msg");
+      if (!savedItems.length) {
+        msg.style.color = "#fca5a5";
+        msg.textContent = "Pehle M.S.H Portal par file upload karein!";
+        return;
       }
-    }
-
-    async function verifyPinWithServer(pinValue) {
-      const res = await fetch('/api/verify-pin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin: pinValue })
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      const results = await chrome.scripting.executeScript({
+        target: { tabId: tab.id, allFrames: true },
+        func: (rows) => {
+          const clean = (s) => (s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+          const inputs = [...document.querySelectorAll("input,textarea,select")].filter(
+            (el) =>
+              el.offsetParent !== null &&
+              !el.disabled &&
+              !["hidden", "submit", "button", "reset", "checkbox", "radio", "file", "password"].includes((el.type || "").toLowerCase())
+          );
+          let filled = 0;
+          rows.forEach((r) => {
+            const t = clean(r.label);
+            if (!t) return;
+            for (const el of inputs) {
+              if (el.dataset.mshDone) continue;
+              let lbl = "";
+              if (el.id) {
+                const l = document.querySelector('label[for="' + el.id + '"]');
+                if (l) lbl = l.innerText;
+              }
+              const pLbl = el.closest("label");
+              if (!lbl && pLbl) lbl = pLbl.innerText;
+              const cand = clean([lbl, el.placeholder, el.getAttribute("aria-label"), el.name, el.id].join(" "));
+              if (cand && (cand === t || cand.includes(t) || t.includes(cand))) {
+                if (el.tagName === "SELECT") {
+                  const v = clean(r.value);
+                  for (const opt of el.options) {
+                    if (clean(opt.text) === v || clean(opt.value) === v || clean(opt.text).includes(v)) {
+                      el.value = opt.value;
+                      el.dispatchEvent(new Event("change", { bubbles: true }));
+                      el.dataset.mshDone = "1";
+                      filled++;
+                      break;
+                    }
+                  }
+                } else {
+                  el.focus();
+                  el.value = r.value;
+                  el.dispatchEvent(new Event("input", { bubbles: true }));
+                  el.dispatchEvent(new Event("change", { bubbles: true }));
+                  el.dataset.mshDone = "1";
+                  filled++;
+                }
+                break;
+              }
+            }
+          });
+          return filled;
+        },
+        args: [savedItems]
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.detail || 'Galat PIN hai.');
-      }
-      return data;
-    }
-
-    async function unlockWithPin() {
-      const pinValue = document.getElementById('portalPinInput').value.trim();
-      const errBox = document.getElementById('pinErrorBox');
-      errBox.classList.add('hidden');
-      if (!pinValue) {
-        errBox.textContent = 'Pehle PIN daalein.';
-        errBox.classList.remove('hidden');
-        return;
-      }
-      try {
-        await verifyPinWithServer(pinValue);
-        sessionStorage.setItem(PIN_STORAGE_KEY, pinValue);
-        pinRequired = true;
-        hidePinOverlay();
-      } catch (err) {
-        errBox.textContent = err.message;
-        errBox.classList.remove('hidden');
-      }
-    }
-
-    function lockPortal() {
-      sessionStorage.removeItem(PIN_STORAGE_KEY);
-      showPinOverlay();
-    }
-
-    async function initPortalPinCheck() {
-      const saved = getSavedPin();
-      if (saved) {
-        try {
-          await verifyPinWithServer(saved);
-          pinRequired = true;
-          hidePinOverlay();
-          return;
-        } catch (_) {
-          sessionStorage.removeItem(PIN_STORAGE_KEY);
-        }
-      }
-      try {
-        const res = await fetch('/api/verify-pin', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pin: '' })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && data.pin_required === false) {
-          pinRequired = false;
-          document.getElementById('lockPortalBtn').classList.add('hidden');
-          hidePinOverlay();
-          return;
-        }
-      } catch (_) {}
-      pinRequired = true;
-      showPinOverlay();
-    }
-
-    function switchTab(tabName) {
-      document.getElementById('sectionUpload').classList.toggle('hidden', tabName !== 'upload');
-      document.getElementById('sectionDetails').classList.toggle('hidden', tabName !== 'details');
-      document.getElementById('sectionAutofill').classList.toggle('hidden', tabName !== 'autofill');
-      document.getElementById('tabBtnUpload').classList.toggle('active', tabName === 'upload');
-      document.getElementById('tabBtnDetails').classList.toggle('active', tabName === 'details');
-      document.getElementById('tabBtnAutofill').classList.toggle('active', tabName === 'autofill');
-    }
-
-    const dropzone = document.getElementById('dropzone');
-    const fileInput = document.getElementById('fileInput');
-    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
-    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-    dropzone.addEventListener('drop', (e) => {
-      e.preventDefault(); dropzone.classList.remove('dragover');
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFileUpload(e.dataTransfer.files[0]);
+      const totalFilled = results.reduce((sum, r) => sum + (r.result || 0), 0);
+      msg.style.color = "#34d399";
+      msg.textContent = `Done! ${totalFilled} fields filled. Review karke submit karein.`;
     });
-    fileInput.addEventListener('change', (e) => {
-      if (e.target.files && e.target.files[0]) handleFileUpload(e.target.files[0]);
-    });
-
-    async function handleFileUpload(file) {
-      const errorMsg = document.getElementById('errorMsg');
-      const statusMsg = document.getElementById('statusMsg');
-      errorMsg.classList.add('hidden');
-      document.getElementById('activeFileName').textContent = file.name;
-      document.getElementById('activeFileContainer').classList.remove('hidden');
-      statusMsg.textContent = 'Processing document... please wait.';
-
-      const formData = new FormData();
-      formData.append('file', file);
-      try {
-        const currentPin = getSavedPin();
-        const res = await fetch('/api/extract', {
-          method: 'POST',
-          headers: currentPin ? { 'X-Portal-Pin': currentPin } : {},
-          body: formData
-        });
-        const data = await res.json();
-        if (res.status === 401) {
-          sessionStorage.removeItem(PIN_STORAGE_KEY);
-          showPinOverlay('Session lock ho gaya hai. Kripya dobara PIN daalein.');
-          throw new Error(data.detail || 'Invalid or missing portal PIN.');
-        }
-        if (!res.ok) throw new Error(data.detail || 'Failed to process document.');
-
-        document.getElementById('rawTextBox').value = data.raw_text || '';
-        parsedItems = data.parsed_items || [];
-        renderMappedFields();
-
-        const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
-        const sizeLabel = parseFloat(sizeMb) >= 0.1 ? `${sizeMb} MB` : `${(file.size / 1024).toFixed(1)} KB`;
-        const ext = file.name.split('.').pop().toUpperCase();
-        const nowStr = new Date().toLocaleString('en-GB', {
-          day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true
-        });
-        uploadHistory.unshift({ name: file.name, type: ext, size: sizeLabel, uploadedOn: nowStr, status: 'Processed' });
-        renderHistory();
-        statusMsg.textContent = 'Document processed. Review fields in Details.';
-      } catch (err) {
-        errorMsg.textContent = err.message;
-        errorMsg.classList.remove('hidden');
-      }
-    }
-
-    function removeUploadedFile() {
-      fileInput.value = '';
-      parsedItems = [];
-      document.getElementById('rawTextBox').value = '';
-      document.getElementById('activeFileContainer').classList.add('hidden');
-      document.getElementById('autofillBridgeBox').classList.add('hidden');
-      renderMappedFields();
-    }
-
-    function renderMappedFields() {
-      const container = document.getElementById('mappedFieldsContainer');
-      if (!parsedItems.length) {
-        container.innerHTML = '<p class="panel-sub">No fields detected yet. Upload a file in Upload.</p>';
-        return;
-      }
-      container.innerHTML = parsedItems.map((item, idx) => `
-        <div class="field-group">
-          <label class="field-label" for="mapped_${idx}">${escapeHtml(item.label)}</label>
-          <input type="text" id="mapped_${idx}" class="input-box" value="${escapeHtml(item.value)}" oninput="parsedItems[${idx}].value = this.value" />
-        </div>
-      `).join('');
-    }
-
-    function renderHistory() {
-      const container = document.getElementById('historyContainer');
-      const clearBtn = document.getElementById('clearHistoryBtn');
-      if (!uploadHistory.length) {
-        clearBtn.classList.add('hidden');
-        container.innerHTML = '<p class="panel-sub" style="margin-bottom:0;">No uploaded documents yet.</p>';
-        return;
-      }
-      clearBtn.classList.remove('hidden');
-      const rows = uploadHistory.map((h, i) => `
-        <tr>
-          <td>${i + 1}</td>
-          <td>${h.type === 'PDF' ? '📕' : '🖼️'} <strong>${escapeHtml(h.name)}</strong></td>
-          <td><span class="type-pill">${escapeHtml(h.type)}</span></td>
-          <td>${escapeHtml(h.size)}</td>
-          <td>${escapeHtml(h.uploadedOn)}</td>
-          <td><span class="status-processed">✓ ${escapeHtml(h.status)}</span></td>
-        </tr>
-      `).join('');
-      container.innerHTML = `
-        <div class="table-wrap">
-          <table class="history-table">
-            <thead><tr><th>Serial number</th><th>File Name</th><th>File Type</th><th>Size</th><th>Uploaded On</th><th>Status</th></tr></thead>
-            <tbody>${rows}</tbody>
-          </table>
-        </div>
-      `;
-    }
-
-    function clearHistory() { uploadHistory = []; renderHistory(); }
-
-    function buildInjectScript() {
-      const payload = JSON.stringify(parsedItems.filter(r => r.label && r.value));
-      return `(function(){const rows=${payload};const clean=s=>(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');const inputs=[...document.querySelectorAll('input,textarea,select')].filter(el=>el.offsetParent!==null&&!el.disabled&&!['hidden','submit','button','reset','checkbox','radio','file','password'].includes((el.type||'').toLowerCase()));let filled=0;rows.forEach(r=>{const t=clean(r.label);if(!t)return;for(const el of inputs){if(el.dataset.mshDone)continue;let lbl='';if(el.id){const l=document.querySelector('label[for="'+el.id+'"]');if(l)lbl=l.innerText;}const pLbl=el.closest('label');if(!lbl&&pLbl)lbl=pLbl.innerText;const cand=clean([lbl,el.placeholder,el.getAttribute('aria-label'),el.name,el.id].join(' '));if(cand&&(cand===t||cand.includes(t)||t.includes(cand))){if(el.tagName==='SELECT'){const v=clean(r.value);for(const opt of el.options){if(clean(opt.text)===v||clean(opt.value)===v||clean(opt.text).includes(v)){el.value=opt.value;el.dispatchEvent(new Event('change',{bubbles:true}));el.dataset.mshDone='1';filled++;break;}}}else{el.focus();el.value=r.value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dataset.mshDone='1';filled++;}break;}}});alert('M.S.H AutoFill Pro: '+filled+' fields filled. Please review before submitting.');})();`;
-    }
-
-    function prepareAutofillBridge() {
-      const validRows = parsedItems.filter(r => r.label && r.value);
-      if (!validRows.length) { alert('Please upload a document and verify fields in Details first.'); return; }
-      const scriptCode = buildInjectScript();
-      document.getElementById('fieldCountBadge').textContent = validRows.length;
-      document.getElementById('bookmarkletLink').setAttribute('href', 'javascript:' + encodeURIComponent(scriptCode));
-      document.getElementById('autofillBridgeBox').classList.remove('hidden');
-      const targetUrl = document.getElementById('targetUrlInput').value.trim();
-      if (targetUrl) window.open(targetUrl, '_blank', 'noopener');
-    }
-
-    async function copyAutofillScript() {
-      const validRows = parsedItems.filter(r => r.label && r.value);
-      if (!validRows.length) { alert('Please upload a document and verify fields in Details first.'); return; }
-      await navigator.clipboard.writeText(buildInjectScript());
-      const fb = document.getElementById('copyFeedback');
-      fb.classList.remove('hidden');
-      setTimeout(() => fb.classList.add('hidden'), 3000);
-    }
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    initPortalPinCheck();
   </script>
 </body>
 </html>
+"""
+
+with open(os.path.join(ext_dir, "manifest.json"), "w", encoding="utf-8") as f:
+    json.dump(manifest_data, f, indent=2)
+
+with open(os.path.join(ext_dir, "bridge.js"), "w", encoding="utf-8") as f:
+    f.write(bridge_js)
+
+with open(os.path.join(ext_dir, "popup.html"), "w", encoding="utf-8") as f:
+    f.write(popup_html)
+
+zip_path = "/tmp/MSH_AutoFill_Extension.zip"
+with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+    for fname in ["manifest.json", "bridge.js", "popup.html"]:
+        zf.write(os.path.join(ext_dir, fname), arcname=fname)
+
+print("ZIP created successfully:", os.path.exists(zip_path), os.path.getsize(zip_path))
