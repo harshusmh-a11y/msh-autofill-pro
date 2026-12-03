@@ -39,6 +39,7 @@
     .brand-divider { width: 1px; height: 40px; background: linear-gradient(180deg, transparent, rgba(148, 163, 184, 0.35), transparent); }
     .brand-title { font-size: clamp(1.5rem, 3vw, 2.35rem); font-weight: 900; color: #ffffff; margin: 0; line-height: 1.1; letter-spacing: -0.03em; }
     .brand-sub { font-size: 0.9rem; color: #94a3b8; margin: 4px 0 0 0; }
+    .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .status-pill {
       background: linear-gradient(180deg, rgba(16, 185, 129, 0.22) 0%, rgba(5, 150, 105, 0.14) 100%);
       border: 1px solid rgba(52, 211, 153, 0.52); color: #34d399; padding: 8px 18px; border-radius: 999px;
@@ -117,6 +118,17 @@
     .input-box, .textarea-box { width: 100%; background-color: rgba(9, 16, 31, 0.88); color: #f8fafc; border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 10px; padding: 10px 13px; font-size: 0.92rem; }
     .textarea-box { min-height: 310px; resize: vertical; line-height: 1.45; }
     .bookmarklet-box { margin-top: 16px; padding: 16px; border-radius: 12px; background: rgba(9, 17, 34, 0.9); border: 1px solid rgba(96, 165, 250, 0.35); }
+    .pin-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+      background: rgba(4, 8, 17, 0.92); backdrop-filter: blur(8px);
+    }
+    .pin-card {
+      width: 100%; max-width: 380px; padding: 26px; border-radius: 18px; text-align: center;
+      background: linear-gradient(145deg, rgba(19, 35, 66, 0.98) 0%, rgba(11, 20, 39, 0.99) 100%);
+      border: 1px solid rgba(125, 211, 252, 0.34);
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
     .hidden { display: none !important; }
     .footer-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 0.8rem; color: #64748b; border-top: 1px solid rgba(148, 163, 184, 0.14); padding-top: 14px; margin-top: 24px; }
     @media (max-width: 900px) {
@@ -129,6 +141,17 @@
   </style>
 </head>
 <body>
+  <div id="pinLockOverlay" class="pin-overlay">
+    <div class="pin-card">
+      <div class="msh-emblem" style="margin:0 auto 14px auto;">MSH</div>
+      <h2 style="margin:0 0 6px 0; font-size:1.35rem; font-weight:800;">Portal PIN Lock</h2>
+      <p class="panel-sub" style="margin-bottom:16px;">M.S.H AutoFill Pro kholne ke liye apna PIN daalein</p>
+      <input type="password" id="portalPinInput" class="input-box" placeholder="Enter PIN" autocomplete="off" style="text-align:center; font-size:1.05rem; letter-spacing:2px; margin-bottom:14px;" onkeydown="if(event.key==='Enter') unlockWithPin();" />
+      <button type="button" class="btn-3d" style="width:100%;" onclick="unlockWithPin()">🔓 Unlock Portal</button>
+      <p id="pinErrorBox" class="alert-error hidden" style="margin-top:12px;"></p>
+    </div>
+  </div>
+
   <div class="container">
     <div class="top-bar">
       <div class="brand-group">
@@ -139,7 +162,10 @@
           <p class="brand-sub">Smart Document-to-Form Automation</p>
         </div>
       </div>
-      <div class="status-pill">● Ready to Use</div>
+      <div class="top-actions">
+        <div class="status-pill">● Ready to Use</div>
+        <button type="button" id="lockPortalBtn" class="btn-3d btn-3d-sm hidden" onclick="lockPortal()">🔒 Lock</button>
+      </div>
     </div>
 
     <div class="nav-strip">
@@ -255,8 +281,104 @@
   </div>
 
   <script>
+    const PIN_STORAGE_KEY = 'msh_autofill_portal_pin';
     let parsedItems = [];
     let uploadHistory = [];
+    let pinRequired = true;
+
+    function getSavedPin() {
+      return (sessionStorage.getItem(PIN_STORAGE_KEY) || '').trim();
+    }
+
+    function showPinOverlay(message = '') {
+      const overlay = document.getElementById('pinLockOverlay');
+      const errBox = document.getElementById('pinErrorBox');
+      overlay.classList.remove('hidden');
+      if (message) {
+        errBox.textContent = message;
+        errBox.classList.remove('hidden');
+      } else {
+        errBox.classList.add('hidden');
+      }
+      setTimeout(() => document.getElementById('portalPinInput').focus(), 50);
+    }
+
+    function hidePinOverlay() {
+      document.getElementById('pinLockOverlay').classList.add('hidden');
+      document.getElementById('pinErrorBox').classList.add('hidden');
+      document.getElementById('portalPinInput').value = '';
+      if (pinRequired) {
+        document.getElementById('lockPortalBtn').classList.remove('hidden');
+      }
+    }
+
+    async function verifyPinWithServer(pinValue) {
+      const res = await fetch('/api/verify-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: pinValue })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || 'Galat PIN hai.');
+      }
+      return data;
+    }
+
+    async function unlockWithPin() {
+      const pinValue = document.getElementById('portalPinInput').value.trim();
+      const errBox = document.getElementById('pinErrorBox');
+      errBox.classList.add('hidden');
+      if (!pinValue) {
+        errBox.textContent = 'Pehle PIN daalein.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      try {
+        await verifyPinWithServer(pinValue);
+        sessionStorage.setItem(PIN_STORAGE_KEY, pinValue);
+        pinRequired = true;
+        hidePinOverlay();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function lockPortal() {
+      sessionStorage.removeItem(PIN_STORAGE_KEY);
+      showPinOverlay();
+    }
+
+    async function initPortalPinCheck() {
+      const saved = getSavedPin();
+      if (saved) {
+        try {
+          await verifyPinWithServer(saved);
+          pinRequired = true;
+          hidePinOverlay();
+          return;
+        } catch (_) {
+          sessionStorage.removeItem(PIN_STORAGE_KEY);
+        }
+      }
+      try {
+        const res = await fetch('/api/verify-pin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin: '' })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.pin_required === false) {
+          pinRequired = false;
+          document.getElementById('lockPortalBtn').classList.add('hidden');
+          hidePinOverlay();
+          return;
+        }
+      } catch (_) {}
+      pinRequired = true;
+      showPinOverlay();
+    }
 
     function switchTab(tabName) {
       document.getElementById('sectionUpload').classList.toggle('hidden', tabName !== 'upload');
@@ -290,8 +412,18 @@
       const formData = new FormData();
       formData.append('file', file);
       try {
-        const res = await fetch('/api/extract', { method: 'POST', body: formData });
+        const currentPin = getSavedPin();
+        const res = await fetch('/api/extract', {
+          method: 'POST',
+          headers: currentPin ? { 'X-Portal-Pin': currentPin } : {},
+          body: formData
+        });
         const data = await res.json();
+        if (res.status === 401) {
+          sessionStorage.removeItem(PIN_STORAGE_KEY);
+          showPinOverlay('Session lock ho gaya hai. Kripya dobara PIN daalein.');
+          throw new Error(data.detail || 'Invalid or missing portal PIN.');
+        }
         if (!res.ok) throw new Error(data.detail || 'Failed to process document.');
 
         document.getElementById('rawTextBox').value = data.raw_text || '';
@@ -395,6 +527,8 @@
     function escapeHtml(str) {
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
+
+    initPortalPinCheck();
   </script>
 </body>
 </html>
