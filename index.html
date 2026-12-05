@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -10,72 +10,229 @@
   <style>
     * { box-sizing: border-box; font-family: 'Inter', sans-serif; }
     body {
-      margin: 0; min-height: 100vh;
-      background: linear-gradient(180deg, #0a1222 0%, #060b16 65%, #040811 100%);
-      color: #f8fafc; padding: 16px 24px 28px 24px;
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #172b54 0%, #091224 45%, #040812 100%);
+      color: #f8fafc;
+      padding: 18px 24px 36px 24px;
     }
-    .container { max-width: 1380px; margin: 0 auto; }
+    .container { max-width: 1400px; margin: 0 auto; }
+
+    /* Top Header */
     .top-bar {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
-      background: #101d38; border: 1px solid rgba(125, 211, 252, 0.26);
-      border-radius: 16px; padding: 16px 26px; margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      background: linear-gradient(135deg, rgba(23, 43, 84, 0.92), rgba(11, 21, 43, 0.95));
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 16px 26px;
+      margin-bottom: 18px;
     }
-    .brand-group { display: flex; align-items: center; gap: 14px; }
+    .brand-group { display: flex; align-items: center; gap: 15px; }
     .msh-emblem {
-      width: 50px; height: 50px; border-radius: 14px;
-      background: linear-gradient(145deg, #3b82f6, #1d4ed8);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 0.95rem; font-weight: 900; color: #ffffff;
+      width: 54px;
+      height: 54px;
+      border-radius: 15px;
+      background: linear-gradient(145deg, #3b82f6, #1d4ed8 65%, #1e3a8a);
+      border: 1px solid rgba(147, 197, 253, 0.55);
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: #ffffff;
     }
-    .brand-title { font-size: clamp(1.4rem, 3vw, 2.1rem); font-weight: 900; color: #ffffff; margin: 0; }
-    .brand-sub { font-size: 0.88rem; color: #94a3b8; margin: 3px 0 0 0; }
+    .brand-title {
+      font-size: clamp(1.45rem, 3vw, 2.15rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      margin: 0;
+    }
+    .brand-sub { font-size: 0.9rem; color: #94a3b8; margin: 3px 0 0 0; }
+    .header-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .status-pill {
-      background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.5);
-      color: #34d399; padding: 8px 16px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.5);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
     }
+
+    /* 3-Tab Navigation */
     .nav-strip {
-      display: flex; justify-content: center; flex-wrap: wrap; gap: 16px;
-      padding: 6px 0 18px 0; margin-bottom: 16px; border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 8px 0 20px 0;
+      margin-bottom: 20px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
     }
     .nav-btn {
-      height: 44px; padding: 0 24px; border-radius: 12px; font-size: 0.95rem; font-weight: 700; cursor: pointer;
-      background: #132342; color: #cbd5e1; border: 1px solid rgba(125, 211, 252, 0.25);
+      height: 46px;
+      padding: 0 26px;
+      border-radius: 13px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: linear-gradient(180deg, #172b52, #0f1c36);
+      color: #cbd5e1;
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: all 0.18s ease;
     }
-    .nav-btn.active { background: #2563eb; color: #ffffff; border-color: #93c5fd; }
+    .nav-btn:hover {
+      color: #ffffff;
+      border-color: rgba(147, 197, 253, 0.55);
+      transform: translateY(-1px);
+    }
+    .nav-btn.active {
+      background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+      color: #ffffff;
+      border-color: #93c5fd;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    /* Cards & Layout */
     .main-card {
-      background: #0f1d3a; border: 1px solid rgba(125, 211, 252, 0.24);
-      border-radius: 16px; padding: 22px 24px; margin-bottom: 18px;
+      background: linear-gradient(160deg, rgba(19, 36, 70, 0.92), rgba(10, 19, 39, 0.96));
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      border-radius: 18px;
+      padding: 24px 26px;
+      margin-bottom: 20px;
     }
     .grid-two { display: grid; grid-template-columns: 1fr 1.15fr; gap: 22px; }
-    .panel-heading { font-size: 1.2rem; font-weight: 700; margin: 0 0 6px 0; }
-    .panel-sub { font-size: 0.88rem; color: #94a3b8; margin: 0 0 14px 0; }
+    .panel-heading { font-size: 1.22rem; font-weight: 800; margin: 0 0 6px 0; color: #ffffff; }
+    .panel-sub { font-size: 0.88rem; color: #94a3b8; margin: 0 0 16px 0; }
+
+    /* Dropzone */
     .dropzone {
-      min-height: 150px; padding: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-      text-align: center; cursor: pointer; background: #0a1428;
-      border: 1.5px dashed rgba(125, 211, 252, 0.5); border-radius: 16px;
+      min-height: 190px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: center;
+      cursor: pointer;
+      background: radial-gradient(circle at center, rgba(37, 99, 235, 0.12), rgba(7, 14, 28, 0.92));
+      border: 1.5px dashed rgba(125, 211, 252, 0.55);
+      border-radius: 16px;
+      transition: all 0.2s ease;
     }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: #60a5fa;
+      background: radial-gradient(circle at center, rgba(59, 130, 246, 0.2), rgba(10, 20, 40, 0.95));
+    }
+
+    /* Buttons & Inputs */
     .btn-3d {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      background: #2563eb; color: #ffffff; border: 1px solid #93c5fd;
-      border-radius: 10px; font-weight: 700; padding: 10px 20px; cursor: pointer; font-size: 0.92rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+      color: #ffffff;
+      border: 1px solid #93c5fd;
+      box-shadow: 0 5px 16px rgba(37, 99, 235, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      border-radius: 11px;
+      font-weight: 700;
+      padding: 10px 20px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      text-decoration: none;
+      transition: all 0.16s ease;
     }
-    .btn-3d-sm { padding: 8px 14px; font-size: 0.85rem; }
-    .field-group { margin-bottom: 12px; }
-    .field-label { display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; }
+    .btn-3d:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-3d-sm { padding: 8px 14px; font-size: 0.84rem; border-radius: 9px; }
+    .btn-secondary {
+      background: linear-gradient(180deg, #1e335c, #12203d);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    }
+
+    .field-group { margin-bottom: 14px; }
+    .field-row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .field-label { font-size: 0.86rem; font-weight: 700; color: #cbd5e1; }
     .input-box, .textarea-box {
-      width: 100%; background: #070e1c; color: #f8fafc;
-      border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 10px; padding: 10px 12px; font-size: 0.92rem;
+      width: 100%;
+      background: #060d1b;
+      color: #f8fafc;
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      border-radius: 11px;
+      padding: 10px 13px;
+      font-size: 0.92rem;
+      outline: none;
     }
-    .textarea-box { min-height: 280px; resize: vertical; }
-    .alert-success { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: rgba(16, 185, 129, 0.16); color: #6ee7b7; font-size: 0.88rem; }
-    .alert-error { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: rgba(239, 68, 68, 0.16); color: #fca5a5; font-size: 0.88rem; }
+    .input-box:focus, .textarea-box:focus {
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+    .textarea-box { min-height: 300px; resize: vertical; }
+
+    .form-link-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .form-link-bar .input-box { flex: 1 1 320px; }
+    .preview-frame-wrap {
+      margin-top: 16px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      background: #060d1b;
+    }
+    .preview-frame { width: 100%; height: 420px; border: 0; background: #ffffff; }
+
+    .alert-success {
+      margin-top: 12px;
+      padding: 11px 15px;
+      border-radius: 11px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #6ee7b7;
+      font-size: 0.88rem;
+    }
+    .alert-error {
+      margin-top: 12px;
+      padding: 11px 15px;
+      border-radius: 11px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(248, 113, 113, 0.38);
+      color: #fca5a5;
+      font-size: 0.88rem;
+    }
+
+    /* PIN Lock Overlay */
     .pin-overlay {
-      position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
-      padding: 20px; background: rgba(4, 8, 17, 0.94);
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 8, 17, 0.94);
+      backdrop-filter: blur(6px);
     }
     .pin-card {
-      width: 100%; max-width: 360px; padding: 24px; border-radius: 16px; text-align: center;
-      background: #0f1d3a; border: 1px solid rgba(125, 211, 252, 0.35);
+      width: 100%;
+      max-width: 370px;
+      padding: 26px;
+      border-radius: 18px;
+      text-align: center;
+      background: linear-gradient(160deg, #132446, #0a1327);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
     }
     .hidden { display: none !important; }
     @media (max-width: 900px) { .grid-two { grid-template-columns: 1fr; } }
@@ -85,7 +242,7 @@
   <div id="pinLockOverlay" class="pin-overlay">
     <div class="pin-card">
       <div class="msh-emblem" style="margin:0 auto 12px auto;">MSH</div>
-      <h2 style="margin:0 0 6px 0; font-size:1.3rem;">Portal PIN Lock</h2>
+      <h2 style="margin:0 0 6px 0; font-size:1.35rem;">Portal PIN Lock</h2>
       <p class="panel-sub">Apna PIN daal kar portal kholein</p>
       <input type="password" id="portalPinInput" class="input-box" placeholder="Enter PIN" style="text-align:center; margin-bottom:12px;" onkeydown="if(event.key==='Enter') unlockWithPin();" />
       <button type="button" class="btn-3d" style="width:100%;" onclick="unlockWithPin()">🔓 Unlock Portal</button>
@@ -102,35 +259,39 @@
           <p class="brand-sub">Smart Document-to-Form Automation</p>
         </div>
       </div>
-      <div style="display:flex; gap:10px; align-items:center;">
+      <div class="header-actions">
         <div class="status-pill">● Ready to Use</div>
-        <button type="button" id="lockPortalBtn" class="btn-3d btn-3d-sm hidden" onclick="lockPortal()">🔒 Lock</button>
+        <button type="button" id="lockPortalBtn" class="btn-3d btn-3d-sm btn-secondary hidden" onclick="lockPortal()">🔒 Lock</button>
       </div>
     </div>
 
+    <!-- 3 Tabs -->
     <div class="nav-strip">
       <button class="nav-btn active" id="tabBtnUpload" onclick="switchTab('upload')">☁️ Upload</button>
       <button class="nav-btn" id="tabBtnDetails" onclick="switchTab('details')">📄 Details</button>
+      <button class="nav-btn" id="tabBtnForm" onclick="switchTab('form')">📝 Form</button>
     </div>
 
+    <!-- Tab 1: Upload -->
     <div id="sectionUpload" class="main-card">
       <p class="panel-heading">Upload Your Document (PDF, PNG, JPG)</p>
       <p class="panel-sub">File chunein ya drop karein</p>
       <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg" class="hidden" />
-      <div class="dropzone" onclick="document.getElementById('fileInput').click()">
-        <div>PDF, PNG, ya JPG file yahan drop karein ya click karein</div>
+      <div id="dropzoneBox" class="dropzone" onclick="document.getElementById('fileInput').click()">
+        <div style="font-size:1rem; font-weight:600; color:#e2e8f0;">PDF, PNG, ya JPG file yahan drop karein ya click karein</div>
         <button type="button" class="btn-3d">⬆️ Upload File</button>
       </div>
-      <div id="activeFileContainer" class="hidden" style="margin-top:14px;">
+      <div id="activeFileContainer" class="hidden" style="margin-top:16px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
           <span>📄 File: <strong id="activeFileName"></strong></span>
-          <button type="button" class="btn-3d btn-3d-sm" onclick="removeUploadedFile()">🗑️ Remove File</button>
+          <button type="button" class="btn-3d btn-3d-sm btn-secondary" onclick="removeUploadedFile()">🗑️ Remove File</button>
         </div>
         <div class="alert-success" id="statusMsg">Document processed. Review fields in Details.</div>
       </div>
       <div id="errorMsg" class="alert-error hidden"></div>
     </div>
 
+    <!-- Tab 2: Details -->
     <div id="sectionDetails" class="hidden">
       <div class="grid-two">
         <div class="main-card">
@@ -140,10 +301,40 @@
         </div>
         <div class="main-card">
           <p class="panel-heading">Mapped Fields</p>
-          <p class="panel-sub">Yahan se values check aur copy kar sakte hain</p>
+          <p class="panel-sub">Yahan se values check, edit aur copy kar sakte hain</p>
           <div id="mappedFieldsContainer">
             <p class="panel-sub">Abhi koi field nahi hai. Pehle Upload tab mein file upload karein.</p>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Form -->
+    <div id="sectionForm" class="hidden">
+      <div class="main-card">
+        <p class="panel-heading">Target Form Link & Fill Helper</p>
+        <p class="panel-sub">Form ka URL paste karein—naye tab mein kholein ya neeche preview dekhein aur fields copy karein</p>
+        <div class="form-link-bar">
+          <input type="url" id="targetFormUrl" class="input-box" placeholder="https://example.com/form-link yahan paste karein..." oninput="saveFormUrl()" />
+          <button type="button" class="btn-3d" onclick="openFormNewTab()">🚀 Open Form in New Tab</button>
+          <button type="button" class="btn-3d btn-secondary" onclick="toggleFormPreview()">👁️ Toggle Preview</button>
+        </div>
+        <div id="formActionMsg" class="alert-success hidden"></div>
+        <div id="formPreviewWrap" class="preview-frame-wrap hidden">
+          <iframe id="formPreviewFrame" class="preview-frame" title="Form Preview"></iframe>
+        </div>
+      </div>
+
+      <div class="main-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <div>
+            <p class="panel-heading" style="margin-bottom:2px;">Quick Copy Fields for Form</p>
+            <p class="panel-sub" style="margin-bottom:0;">Har field ke saamne Copy button se value jaldi form mein paste karein</p>
+          </div>
+          <button type="button" class="btn-3d btn-3d-sm btn-secondary" onclick="copyAllFields()">📋 Copy All Summary</button>
+        </div>
+        <div id="formQuickFieldsContainer">
+          <p class="panel-sub">Abhi koi field nahi hai. Pehle Upload tab mein document upload karein.</p>
         </div>
       </div>
     </div>
@@ -151,6 +342,7 @@
 
   <script>
     const PIN_KEY = 'msh_autofill_portal_pin';
+    const FORM_URL_KEY = 'msh_autofill_target_form_url';
     let parsedItems = [];
 
     function getSavedPin() {
@@ -226,13 +418,35 @@
     function switchTab(tab) {
       document.getElementById('sectionUpload').classList.toggle('hidden', tab !== 'upload');
       document.getElementById('sectionDetails').classList.toggle('hidden', tab !== 'details');
+      document.getElementById('sectionForm').classList.toggle('hidden', tab !== 'form');
+
       document.getElementById('tabBtnUpload').classList.toggle('active', tab === 'upload');
       document.getElementById('tabBtnDetails').classList.toggle('active', tab === 'details');
+      document.getElementById('tabBtnForm').classList.toggle('active', tab === 'form');
     }
 
     const fileInput = document.getElementById('fileInput');
+    const dropzoneBox = document.getElementById('dropzoneBox');
+
     fileInput.addEventListener('change', (e) => {
       if (e.target.files && e.target.files[0]) handleFileUpload(e.target.files[0]);
+    });
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropzoneBox.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzoneBox.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropzoneBox.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzoneBox.classList.remove('dragover');
+      });
+    });
+    dropzoneBox.addEventListener('drop', (e) => {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleFileUpload(e.dataTransfer.files[0]);
+      }
     });
 
     async function handleFileUpload(file) {
@@ -263,7 +477,7 @@
         document.getElementById('rawTextBox').value = data.raw_text || '';
         parsedItems = data.parsed_items || [];
         renderMappedFields();
-        statusMsg.textContent = 'Document processed. Details tab mein dekhein.';
+        statusMsg.textContent = 'Document processed. Details aur Form tab mein fields ready hain.';
       } catch (e) {
         errBox.textContent = e.message;
         errBox.classList.remove('hidden');
@@ -280,21 +494,104 @@
 
     function renderMappedFields() {
       const box = document.getElementById('mappedFieldsContainer');
+      const formBox = document.getElementById('formQuickFieldsContainer');
+
       if (!parsedItems.length) {
         box.innerHTML = '<p class="panel-sub">Abhi koi field nahi hai. Pehle Upload tab mein file upload karein.</p>';
+        formBox.innerHTML = '<p class="panel-sub">Abhi koi field nahi hai. Pehle Upload tab mein document upload karein.</p>';
         return;
       }
+
       box.innerHTML = parsedItems.map((item, idx) => `
         <div class="field-group">
-          <label class="field-label">${escapeHtml(item.label)}</label>
-          <input type="text" class="input-box" value="${escapeHtml(item.value)}" oninput="parsedItems[${idx}].value = this.value" />
+          <div class="field-row-top">
+            <label class="field-label">${escapeHtml(item.label)}</label>
+            <button type="button" class="btn-3d btn-3d-sm btn-secondary" onclick="copyFieldValue(${idx})">📋 Copy</button>
+          </div>
+          <input type="text" class="input-box" value="${escapeHtml(item.value)}" oninput="updateFieldValue(${idx}, this.value)" />
         </div>
       `).join('');
+
+      formBox.innerHTML = parsedItems.map((item, idx) => `
+        <div class="field-group">
+          <div class="field-row-top">
+            <label class="field-label">${escapeHtml(item.label)}</label>
+            <button type="button" class="btn-3d btn-3d-sm" onclick="copyFieldValue(${idx})">📋 Copy Value</button>
+          </div>
+          <input type="text" class="input-box" value="${escapeHtml(item.value)}" oninput="updateFieldValue(${idx}, this.value)" />
+        </div>
+      `).join('');
+    }
+
+    function updateFieldValue(idx, val) {
+      if (parsedItems[idx]) parsedItems[idx].value = val;
+    }
+
+    function showFormMessage(text) {
+      const el = document.getElementById('formActionMsg');
+      el.textContent = text;
+      el.classList.remove('hidden');
+    }
+
+    async function copyText(text, label) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showFormMessage(`${label} clipboard mein copy ho gaya!`);
+      } catch (_) {
+        showFormMessage(`Copy karne ke liye value select karein: ${text}`);
+      }
+    }
+
+    function copyFieldValue(idx) {
+      const item = parsedItems[idx];
+      if (!item) return;
+      copyText(item.value || '', item.label);
+    }
+
+    function copyAllFields() {
+      if (!parsedItems.length) return;
+      const summary = parsedItems.map(i => `${i.label}: ${i.value}`).join('\n');
+      copyText(summary, 'Sabhi fields');
+    }
+
+    function saveFormUrl() {
+      const url = document.getElementById('targetFormUrl').value.trim();
+      localStorage.setItem(FORM_URL_KEY, url);
+    }
+
+    function openFormNewTab() {
+      const url = document.getElementById('targetFormUrl').value.trim();
+      if (!url) {
+        showFormMessage('Pehle upar form ka link paste karein.');
+        return;
+      }
+      window.open(url, '_blank', 'noopener,noreferrer');
+      showFormMessage('Form naye tab mein khol diya gaya hai.');
+    }
+
+    function toggleFormPreview() {
+      const url = document.getElementById('targetFormUrl').value.trim();
+      const wrap = document.getElementById('formPreviewWrap');
+      const frame = document.getElementById('formPreviewFrame');
+      if (!url) {
+        showFormMessage('Preview dekhne ke liye pehle form ka link paste karein.');
+        return;
+      }
+      const isHidden = wrap.classList.contains('hidden');
+      if (isHidden) {
+        frame.src = url;
+        wrap.classList.remove('hidden');
+      } else {
+        wrap.classList.add('hidden');
+      }
     }
 
     function escapeHtml(s) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
+
+    const savedUrl = localStorage.getItem(FORM_URL_KEY);
+    if (savedUrl) document.getElementById('targetFormUrl').value = savedUrl;
 
     initPin();
   </script>
