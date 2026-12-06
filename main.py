@@ -1,8 +1,9 @@
 from io import BytesIO
 import os
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from PIL import Image
+from pydantic import BaseModel
 import pypdf
 import pytesseract
 
@@ -12,6 +13,23 @@ if os.name == "nt":
         pytesseract.pytesseract.tesseract_cmd = default_win_tesseract
 
 app = FastAPI(title="M.S.H AutoFill Pro")
+
+
+class PinVerifyRequest(BaseModel):
+    pin: str = ""
+
+
+def get_configured_pin() -> str:
+    return (os.environ.get("PORTAL_PIN") or "").strip()
+
+
+def verify_pin_value(provided_pin: str | None) -> None:
+    expected_pin = get_configured_pin()
+    if not expected_pin:
+        return
+    clean_provided = (provided_pin or "").strip()
+    if clean_provided != expected_pin:
+        raise HTTPException(status_code=401, detail="Galat PIN hai. Kripya sahi PIN daalein.")
 
 
 def read_document_bytes(filename: str, data: bytes) -> str:
@@ -49,8 +67,24 @@ async def serve_portal():
         return HTMLResponse(content=f.read())
 
 
+@app.post("/api/verify-pin")
+async def verify_pin_endpoint(payload: PinVerifyRequest):
+    expected_pin = get_configured_pin()
+    if not expected_pin:
+        return {"ok": True, "pin_required": False}
+    clean_provided = (payload.pin or "").strip()
+    if clean_provided != expected_pin:
+        raise HTTPException(status_code=401, detail="Galat PIN hai. Kripya sahi PIN daalein.")
+    return {"ok": True, "pin_required": True}
+
+
 @app.post("/api/extract")
-async def extract_document(file: UploadFile = File(...)):
+async def extract_document(
+    file: UploadFile = File(...),
+    x_portal_pin: str | None = Header(default=None, alias="X-Portal-Pin")
+):
+    verify_pin_value(x_portal_pin)
+
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file uploaded.")
 
