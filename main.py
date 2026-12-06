@@ -1,11 +1,10 @@
 from io import BytesIO
 import os
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from PIL import Image
 import pypdf
 import pytesseract
-from pydantic import BaseModel
 
 if os.name == "nt":
     default_win_tesseract = r"C:\Users\HP\AppData\Local\Programs\Tesseract-OCR\tesseract.exe"
@@ -13,20 +12,6 @@ if os.name == "nt":
         pytesseract.pytesseract.tesseract_cmd = default_win_tesseract
 
 app = FastAPI(title="M.S.H AutoFill Pro")
-
-PORTAL_PIN = os.getenv("PORTAL_PIN", "").strip()
-
-
-class PinRequest(BaseModel):
-    pin: str
-
-
-def verify_pin_header(x_portal_pin: str = Header(default="")):
-    if not PORTAL_PIN:
-        return True
-    if (x_portal_pin or "").strip() != PORTAL_PIN:
-        raise HTTPException(status_code=401, detail="Invalid or missing portal PIN.")
-    return True
 
 
 def read_document_bytes(filename: str, data: bytes) -> str:
@@ -64,20 +49,8 @@ async def serve_portal():
         return HTMLResponse(content=f.read())
 
 
-@app.post("/api/verify-pin")
-async def verify_pin(data: PinRequest):
-    if not PORTAL_PIN:
-        return {"ok": True, "pin_required": False}
-    if (data.pin or "").strip() == PORTAL_PIN:
-        return {"ok": True, "pin_required": True}
-    raise HTTPException(status_code=401, detail="Galat PIN hai.")
-
-
 @app.post("/api/extract")
-async def extract_document(
-    file: UploadFile = File(...),
-    _auth: bool = Depends(verify_pin_header),
-):
+async def extract_document(file: UploadFile = File(...)):
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file uploaded.")
 
