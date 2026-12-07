@@ -477,7 +477,97 @@
 
     function buildInjectScript() {
       const payload = JSON.stringify(parsedItems.filter(r => r.label && r.value));
-      return `(function(){const rows=${payload};const clean=s=>(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');const inputs=[...document.querySelectorAll('input,textarea,select')].filter(el=>el.offsetParent!==null&&!el.disabled&&!['hidden','submit','button','reset','checkbox','radio','file','password'].includes((el.type||'').toLowerCase()));let filled=0;rows.forEach(r=>{const t=clean(r.label);if(!t)return;for(const el of inputs){if(el.dataset.mshDone)continue;let lbl='';if(el.id){const l=document.querySelector('label[for="'+el.id+'"]');if(l)lbl=l.innerText;}const pLbl=el.closest('label');if(!lbl&&pLbl)lbl=pLbl.innerText;const cand=clean([lbl,el.placeholder,el.getAttribute('aria-label'),el.name,el.id].join(' '));if(cand&&(cand===t||cand.includes(t)||t.includes(cand))){if(el.tagName==='SELECT'){const v=clean(r.value);for(const opt of el.options){if(clean(opt.text)===v||clean(opt.value)===v||clean(opt.text).includes(v)){el.value=opt.value;el.dispatchEvent(new Event('change',{bubbles:true}));el.dataset.mshDone='1';filled++;break;}}}else{el.focus();el.value=r.value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dataset.mshDone='1';filled++;}break;}}});alert('M.S.H AutoFill Pro: '+filled+' fields filled. Please review before submitting.');})();`;
+      return `(function(){
+        const rows = ${payload};
+        const clean = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const aliasMap = {
+          firstname: 'first_name', first: 'first_name', name: 'first_name', studentname: 'first_name',
+          middlename: 'middle_name', middle: 'middle_name',
+          surname: 'surname', lastname: 'surname', last: 'surname',
+          mobile: 'mobile', mobilenumber: 'mobile', phone: 'mobile', phonenumber: 'mobile', contact: 'mobile',
+          email: 'email', emailid: 'email', mail: 'email',
+          gender: 'gender', sex: 'gender',
+          city: 'city', studentcity: 'city',
+          state: 'state', studentstate: 'state',
+          nationality: 'nationality', country: 'nationality',
+          parentname: 'pr_name', guardianname: 'pr_name', fathername: 'pr_name', mothername: 'pr_name', prname: 'pr_name',
+          parentphone: 'pr_number', parentphonenumber: 'pr_number', parentmobile: 'pr_number', guardianphone: 'pr_number', prnumber: 'pr_number',
+          parentemail: 'pr_email', guardianemail: 'pr_email', premail: 'pr_email',
+          parentcity: 'pr_city', guardiancity: 'pr_city', prcity: 'pr_city',
+          parentstate: 'pr_state', guardianstate: 'pr_state', prstate: 'pr_state',
+          parentaddress: 'pr_address', guardianaddress: 'pr_address', address: 'pr_address', praddress: 'pr_address',
+          collegestate: 'cl_state', clstate: 'cl_state',
+          collegename: 'cl_name', college: 'cl_name', clname: 'cl_name',
+          directortitle: 'dir_title', dirtitle: 'dir_title',
+          directorname: 'dir_name', director: 'dir_name', principalname: 'dir_name', dirname: 'dir_name',
+          collegephone: 'cl__phone', collegephonenumber: 'cl__phone', clphone: 'cl__phone',
+          collegelandline: 'cl__landline', cllandline: 'cl__landline',
+          coursecategory: 'crs_cat', coursetype: 'crs_cat', crscat: 'crs_cat',
+          coursename: 'crs_name', course: 'crs_name', crsname: 'crs_name',
+          classstrength: 'crs_st_num', numberofstudents: 'crs_st_num', studentscount: 'crs_st_num', crsstnum: 'crs_st_num',
+          yearofstudy: 'crs_year', currentyear: 'crs_year', year: 'crs_year', crsyear: 'crs_year',
+          policestation: 'police_station', nearestpolicestation: 'police_station'
+        };
+
+        const allFields = [...document.querySelectorAll('input,textarea,select')].filter(el => {
+          const t = (el.type || '').toLowerCase();
+          return !el.disabled && !['hidden', 'submit', 'button', 'reset', 'checkbox', 'radio', 'file', 'password'].includes(t);
+        });
+
+        function setFieldValue(el, val) {
+          const rawVal = String(val || '').trim();
+          if (!rawVal) return false;
+          if (el.tagName === 'SELECT') {
+            const target = clean(rawVal);
+            for (const opt of el.options) {
+              if (!opt.value) continue;
+              const oText = clean(opt.text);
+              const oVal = clean(opt.value);
+              if (oText === target || oVal === target || oText.includes(target) || target.includes(oText)) {
+                el.value = opt.value;
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+                return true;
+              }
+            }
+            return false;
+          }
+          el.focus();
+          el.value = rawVal;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+          return true;
+        }
+
+        let filled = 0;
+        rows.forEach(r => {
+          const k = clean(r.label);
+          if (!k || !r.value) return;
+          let targetEl = null;
+          const mappedId = aliasMap[k];
+          if (mappedId) {
+            targetEl = document.getElementById(mappedId) || document.querySelector('[name="' + mappedId + '"]');
+          }
+          if (!targetEl) {
+            for (const el of allFields) {
+              let lbl = '';
+              if (el.id) {
+                const l = document.querySelector('label[for="' + el.id + '"]');
+                if (l) lbl = l.innerText;
+              }
+              const cand = clean([lbl, el.placeholder, el.name, el.id].join(' '));
+              if (cand && (cand === k || cand.includes(k) || k.includes(cand))) {
+                targetEl = el;
+                break;
+              }
+            }
+          }
+          if (targetEl && setFieldValue(targetEl, r.value)) {
+            filled++;
+          }
+        });
+
+        alert('M.S.H AutoFill Pro: ' + filled + ' fields filled. Please review before submitting.');
+      })();`;
     }
 
     function prepareAutofillBridge() {
